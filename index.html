@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Xen RP • LSPD</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&family=Bebas+Neue&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --primary: #0a84ff;
+      --primary-dark: #0855a8;
+      --accent: #ff2d55;
+      --dark: #0a0a0e;
+      --glass: rgba(15, 25, 45, 0.65);
+      --text: #e0e7ff;
+      --text-muted: #a5b4fc;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--dark);
+      color: var(--text);
+      overflow-x: hidden;
+      line-height: 1.6;
+    }
+
+    #bg {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(to bottom, #0f172a, #02040f);
+      z-index: -10;
+    }
+
+    .siren-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: -5;
+      background: 
+        radial-gradient(circle at 15% 30%, rgba(255,45,85,0.18) 0%, transparent 55%),
+        radial-gradient(circle at 85% 70%, rgba(10,132,255,0.22) 0%, transparent 55%);
+      animation: pulse 4s infinite ease-in-out;
+      mix-blend-mode: screen;
+      opacity: 0.6;
+    }
+
+    .siren-flash {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: -4;
+      background: linear-gradient(90deg, transparent, rgba(255,45,85,0.3) 20%, rgba(10,132,255,0.3) 50%, rgba(255,45,85,0.3) 80%, transparent);
+      animation: flash 1.8s infinite linear;
+      opacity: 0.4;
+      transform: skew(-12deg);
+    }
+
+    @keyframes pulse {
+      0%,100% { opacity: 0.45; }
+      50%     { opacity: 0.85; }
+    }
+
+    @keyframes flash {
+      0%   { transform: translateX(-150%) skew(-12deg); }
+      50%  { transform: translateX(150%)  skew(-12deg); }
+      100% { transform: translateX(-150%) skew(-12deg); }
+    }
+
+    header {
+      position: fixed;
+      top: 0;
+      width: 100%;
+      z-index: 100;
+      background: rgba(10, 20, 40, 0.75);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(10,132,255,0.18);
+      padding: 1rem 5%;
+    }
+
+    nav {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .logo {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 2.4rem;
+      color: var(--primary);
+      letter-spacing: 2px;
+      text-shadow: 0 0 20px rgba(10,132,255,0.7);
+    }
+
+    .nav-links a {
+      color: var(--text-muted);
+      text-decoration: none;
+      margin-left: 2.2rem;
+      font-weight: 600;
+      transition: 0.3s;
+    }
+
+    .nav-links a:hover {
+      color: var(--primary);
+      text-shadow: 0 0 12px var(--primary);
+    }
+
+    main { padding-top: 8rem; }
+
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 2rem;
+      position: relative;
+    }
+
+    .hero-content { max-width: 1100px; }
+
+    .badge {
+      display: inline-block;
+      background: rgba(10,132,255,0.15);
+      border: 1px solid var(--primary);
+      color: var(--primary);
+      padding: 0.5rem 1.4rem;
+      border-radius: 50px;
+      font-weight: 700;
+      margin-bottom: 1.5rem;
+      letter-spacing: 1px;
+    }
+
+    h1 {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(4.5rem, 12vw, 9rem);
+      line-height: 0.92;
+      margin-bottom: 1rem;
+      text-shadow: 0 0 40px rgba(10,132,255,0.6);
+    }
+
+    .subtitle {
+      font-size: 1.5rem;
+      color: var(--text-muted);
+      margin-bottom: 2.5rem;
+    }
+
+    .btn {
+      display: inline-block;
+      background: var(--primary);
+      color: white;
+      padding: 1rem 2.5rem;
+      border-radius: 50px;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 1.2rem;
+      margin: 0.8rem;
+      transition: all 0.3s;
+      box-shadow: 0 0 30px rgba(10,132,255,0.5);
+    }
+
+    .btn:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 40px rgba(10,132,255,0.7);
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 2px solid var(--primary);
+      color: var(--primary);
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1.5rem;
+      max-width: 1200px;
+      margin: 4rem auto;
+      padding: 0 2rem;
+    }
+
+    .stat-card {
+      background: var(--glass);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(10,132,255,0.2);
+      border-radius: 16px;
+      padding: 2rem;
+      text-align: center;
+      transition: 0.4s;
+    }
+
+    .stat-card:hover {
+      transform: translateY(-10px);
+      border-color: var(--primary);
+      box-shadow: 0 20px 40px rgba(10,132,255,0.25);
+    }
+
+    .stat-number {
+      font-size: 3.2rem;
+      font-weight: 800;
+      color: var(--primary);
+      margin-bottom: 0.5rem;
+    }
+
+    .section-title {
+      text-align: center;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 4rem;
+      margin: 5rem 0 3rem;
+      color: var(--primary);
+      text-shadow: 0 0 30px rgba(10,132,255,0.4);
+    }
+
+    .unit-detail-card {
+      background: var(--glass);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(10,132,255,0.3);
+      border-radius: 16px;
+      padding: 2rem;
+      transition: all 0.3s;
+    }
+
+    .unit-detail-card:hover {
+      transform: translateY(-8px);
+      border-color: var(--primary);
+      box-shadow: 0 15px 35px rgba(10,132,255,0.25);
+    }
+
+    .unit-detail-card h3 {
+      color: var(--primary);
+      font-size: 1.9rem;
+      margin-bottom: 1.2rem;
+    }
+
+    .unit-detail-card ul {
+      list-style-type: disc;
+      padding-left: 1.8rem;
+      color: var(--text-muted);
+      font-size: 1.05rem;
+      line-height: 1.7;
+    }
+
+    footer {
+      text-align: center;
+      padding: 3rem 1rem 4rem;
+      background: rgba(0,0,0,0.4);
+      border-top: 1px solid rgba(10,132,255,0.15);
+      color: var(--text-muted);
+      font-size: 1rem;
+    }
+
+    .discord-links {
+      margin-top: 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 2rem;
+    }
+
+    .discord-links a {
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 600;
+      transition: all 0.3s;
+      padding: 0.6rem 1.2rem;
+      border-radius: 8px;
+      border: 1px solid rgba(10,132,255,0.3);
+      background: rgba(10,132,255,0.08);
+    }
+
+    .discord-links a:hover {
+      background: rgba(10,132,255,0.2);
+      box-shadow: 0 0 20px rgba(10,132,255,0.4);
+      transform: translateY(-2px);
+    }
+
+    @media (max-width: 768px) {
+      .nav-links { display: none; }
+      h1 { font-size: 5.5rem; }
+      .section-title { font-size: 3rem; }
+      .discord-links { flex-direction: column; gap: 1rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="bg"></div>
+  <div class="siren-overlay"></div>
+  <div class="siren-flash"></div>
+
+  <header>
+    <nav>
+      <div class="logo">XEN RP • LSPD</div>
+      <div class="nav-links">
+        <a href="#home">Ana Sayfa</a>
+        <a href="#status">Durum</a>
+        <a href="#birimler">Birimler</a>
+        <a href="#katil">Katıl</a>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero" id="home">
+      <div class="hero-content">
+        <div class="badge">LOS SANTOS POLICE DEPARTMENT</div>
+        <h1>XEN RP</h1>
+        <p class="subtitle">Gerçekçi Rol Yapma • Disiplinli LSPD Deneyimi</p>
+        
+        <div>
+          <a href="fivem://connect/play.xenroleplay.com" class="btn">OYUNA BAĞLAN</a>
+          <a href="#status" class="btn btn-outline">Server Durumu</a>
+        </div>
+
+        <p style="margin-top:2rem; color:var(--text-muted); font-size:1.1rem;">
+          play.xenroleplay.com
+        </p>
+      </div>
+    </section>
+
+    <div class="stats">
+      <div class="stat-card">
+        <div class="stat-number">24/7</div>
+        <div>Aktif Devriye</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number" id="playerCount">—</div>
+        <div>Aktif Polis</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number">Real RP</div>
+        <div>Disiplinli Sistem</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number">LSPD</div>
+        <div>Resmi Xen RP Birimi</div>
+      </div>
+    </div>
+
+    <h2 class="section-title" id="birimler">LSPD Birimleri</h2>
+
+    <section style="padding:0 5%; max-width:1200px; margin:0 auto 4rem;">
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px,1fr)); gap:2rem;">
+        <div class="unit-detail-card">
+          <h3>Patrol Division</h3>
+          <p>Şehir içi devriye, trafik kontrolleri ve acil müdahale.</p>
+        </div>
+        <div class="unit-detail-card">
+          <h3>SWAT / SİBER</h3>
+          <p>Yüksek riskli operasyonlar, rehine kurtarma, aktif tehdit.</p>
+        </div>
+        <div class="unit-detail-card">
+          <h3>Detective Bureau</h3>
+          <p>Cinayet, uyuşturucu, organize suç soruşturmaları.</p>
+        </div>
+        <div class="unit-detail-card">
+          <h3>Traffic Enforcement</h3>
+          <p>Otoyol güvenliği, hız denetimi, kovalamaca birimi.</p>
+        </div>
+      </div>
+    </section>
+
+    <h2 class="section-title">Birim Görev Tanımları</h2>
+
+    <section style="padding:0 5%; max-width:1400px; margin:0 auto 8rem;">
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(380px,1fr)); gap:2rem;">
+        
+        <div class="unit-detail-card">
+          <h3>Patrol Unit (Devriye Birimi)</h3>
+          <ul>
+            <li>Şehir genelinde rutin devriye gezmek ve görünür polis varlığı sağlamak</li>
+            <li>Günlük suçlara (hırsızlık, kavga, trafik ihlali, şüpheli şahıs) hızlı müdahale etmek</li>
+            <li>Vatandaşlarla etkileşim kurmak, şikayet almak, trafik kontrolü yapmak</li>
+            <li>Küçük çaplı olaylarda ilk müdahale ekibi olmak (Code 3/4 çağrılara yanıt)</li>
+            <li>Suç mahallini korumak, tanık ifadeleri toplamak ve rapor hazırlamak</li>
+            <li>Diğer birimlere (SWAT, Detective) destek sağlamak</li>
+          </ul>
+        </div>
+
+        <div class="unit-detail-card">
+          <h3>SWAT (Special Weapons and Tactics)</h3>
+          <ul>
+            <li>Yüksek riskli operasyonlara katılmak (rehine kurtarma, barikatlı şüpheli, aktif silahlı saldırgan)</li>
+            <li>Yüksek riskli arama izni, narkotik baskınları ve organize suç operasyonlarında taktik giriş yapmak</li>
+            <li>Sniper, breacher, grenadier gibi özel roller üstlenmek</li>
+            <li>KOV (Kamu Düzeni Vakası – kalabalık kontrolü, protesto) durumlarında destek vermek</li>
+            <li>Özel teçhizat (balistik kalkan, ağır zırh, flashbang, otomatik silah) kullanmak</li>
+            <li>Sadece komuta onayıyla devreye girmek (genelde Major Incident)</li>
+          </ul>
+        </div>
+
+        <div class="unit-detail-card">
+          <h3>Traffic Unit (Trafik / Otoyol Devriye)</h3>
+          <ul>
+            <li>Otoyol ve ana caddelerde hız denetimi, DUI (alkollü araç kullanımı) kontrolü yapmak</li>
+            <li>Trafik kazalarına müdahale etmek, rapor tutmak, yol güvenliğini sağlamak</li>
+            <li>Yüksek hızlı kovalamacalarda liderlik etmek (pursuit unit)</li>
+            <li>Yasadışı yarışlara (street racing) ve modifiye araçlara müdahale</li>
+            <li>Araç çekme (impound), park cezası yazma ve trafik akışını düzenleme</li>
+            <li>Motosiklet veya interceptor araçlarla hızlı müdahale</li>
+          </ul>
+        </div>
+
+        <div class="unit-detail-card">
+          <h3>Detective Bureau (Dedektiflik / Soruşturma)</h3>
+          <ul>
+            <li>Cinayet, soygun, cinsel saldırı, adam kaçırma gibi ağır suçları soruşturmak</li>
+            <li>Olay yeri incelemesi yapmak, delil toplamak, tanık ifadeleri almak</li>
+            <li>Uzun süreli takip, gizli operasyon ve istihbarat çalışmaları yürütmek</li>
+            <li>Organize suç çeteleri, narkotik ağı, dolandırıcılık ve beyaz yaka suçlarını araştırmak</li>
+            <li>Mahkemeye delil sunmak, şüphelileri sorgulamak ve dava dosyası hazırlamak</li>
+            <li>Diğer birimlerle koordinasyon (Patrol'dan gelen olayları devralmak)</li>
+          </ul>
+        </div>
+
+      </div>
+    </section>
+
+    <section id="status" style="padding:4rem 5%; text-align:center; background:rgba(10,20,40,0.3);">
+      <h2 class="section-title" style="margin-top:0;">Server Durumu</h2>
+      <div style="font-size:2.2rem; margin:2rem 0; color:var(--primary); font-weight:700;">
+        ONLINE • play.xenroleplay.com
+      </div>
+      <p style="font-size:1.3rem; color:var(--text-muted); max-width:700px; margin:0 auto;">
+        Xen RP Los Santos Police Department sunucusunda gerçekçi polis rolü oynamaya hazır mısın?<br>
+        Hemen bağlan ve devriyeye katıl!
+      </p>
+    </section>
+
+    <section id="katil" class="hero" style="min-height:60vh;">
+      <div class="hero-content">
+        <h2 style="font-size: clamp(3rem,8vw,6rem);">Şimdi Katıl</h2>
+        <p class="subtitle" style="margin:2rem 0;">FiveM üzerinden direkt bağlan</p>
+        <a href="fivem://connect/play.xenroleplay.com" class="btn" style="font-size:1.6rem; padding:1.3rem 3.5rem;">
+          XEN RP'YE BAĞLAN
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    © 2026 Xen RP • Los Santos Police Department • Tüm hakları saklıdır.
+    
+    <div class="discord-links">
+      <a href="https://discord.gg/xenlegal" target="_blank">LSPD Discord</a>
+      <a href="https://discord.gg/xenrp" target="_blank">Sunucu Discord</a>
+    </div>
+  </footer>
+
+  <script>
+    async function updatePlayers() {
+      try {
+        const res = await fetch('https://play.xenroleplay.com/players.json');
+        const data = await res.json();
+        document.getElementById('playerCount').textContent = Array.isArray(data) ? data.length : '0';
+      } catch(e) {
+        document.getElementById('playerCount').textContent = 'Online';
+      }
+    }
+    updatePlayers();
+    setInterval(updatePlayers, 45000);
+  </script>
+
+</body>
+</html>
